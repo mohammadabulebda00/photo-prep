@@ -1,0 +1,12 @@
+demo/
+__pycache__/
+.taste/
+.taste-skill/
+.impeccable/
+.env
+.env.*
+*.pem
+*.key
+*.zip
+.DS_Store
+Thumbs.db

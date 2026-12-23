@@ -1,0 +1,42 @@
+# Photo Prep
+
+Photo Prep prepares a batch of JPEG, PNG, or WebP images for the web. It creates responsive WebP variants, compares each one with its original, and downloads the output as a ZIP with a JSON manifest. Processing runs in the browser on your device.
+
+## Use it
+
+1. Extract the project ZIP and open `index.html` in a recent Chrome, Edge, Firefox, or Safari.
+2. Choose images or a folder, or drop image files on the upload area. The first batch runs with the selected widths and quality.
+3. Drag the divider to compare the two images. Pick a preview width to see the combined size at that width. For a smaller original, the largest suitable output is used without upscaling.
+4. Change the settings and choose **Prepare images** to run the same input again. Download the ZIP for all generated widths and `manifest.json`.
+
+The source files stay where they were. The app creates new WebP files. It has no account, server, installation step, analytics, or remote runtime dependencies. A browser that lacks folder selection can still use the image picker. Widths never exceed the source width, and the app skips individual files it cannot process.
+
+## الاستخدام بالعربية
+
+فك الضغط وافتح `index.html` بالمتصفح. اختر صورًا أو مجلدًا، واضبط المقاسات والجودة. حرّك الفاصل لمقارنة الأصل بنسخة WebP، ثم نزّل ملف ZIP. بتقدر تغيّر اللغة من أعلى الواجهة. الصور تُعالَج على جهازك.
+
+## Develop
+
+The app uses browser APIs and plain HTML, CSS, and JavaScript. Open `index.html` directly, or run a local server from the repository root.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Then open `127.0.0.1:8000` in your browser. No dependency install or build step is needed. The code is split by responsibility.
+
+| File | Purpose |
+| --- | --- |
+| [index.html](index.html) and [style.css](style.css) | Interface markup and responsive layout |
+| [app.js](app.js) | Image processing, comparisons, exports, and interface state |
+| [languages.js](languages.js) | Interface translations and language labels |
+| [zip.js](zip.js) | Dependency-free ZIP export |
+| [fonts](fonts) | Local IBM Plex fonts and their license |
+
+For bug reports and changes, see [CONTRIBUTING.md](CONTRIBUTING.md). See [SECURITY.md](SECURITY.md) for private security reporting.
+
+## Hosting
+
+Any static host can serve these files. To enable the optional GitHub star suggestion, set the `github-repository` meta tag in `index.html` to the actual repository URL on `github.com`. The suggestion appears once per browser storage after a successfully prepared download and can be dismissed. Leave the value blank to hide it.
+
+Project code is under the [MIT license](LICENSE). The bundled font files use the [SIL Open Font License](fonts/OFL.txt).

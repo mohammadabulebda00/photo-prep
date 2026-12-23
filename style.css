@@ -33,7 +33,7 @@ h2{font-size:22px;line-height:1.35}
 .drop>svg{width:29px;height:29px;margin-block-end:5px}
 .drop button,.text-button{border:0;background:transparent;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:4px;padding:2px 4px}
 .drop span,.drop small,.local,.results-head p{font-size:14px;color:var(--muted)}
-.folder{margin-block-start:8px;font-size:14px}
+.source-actions{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-block-start:8px;font-size:14px}
 fieldset{margin:21px 0 16px;padding:0;border:0;min-inline-size:0}
 legend{padding:0;margin-block-end:9px;font-weight:600}
 .widths{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}

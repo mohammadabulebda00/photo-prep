@@ -10,6 +10,8 @@ Try the [stone path sample](samples/stone-path.jpg), an AI-generated image made 
 
 ## Use it
 
+[Open Photo Prep in your browser](https://mohammadabulebda00.github.io/photo-prep/). Select **Try sample image** to process the bundled stone path without choosing a local file. The hosted sample is fetched from the project site. Your own images are processed on your device.
+
 1. Extract the project ZIP and open `index.html` in a recent Chrome, Edge, Firefox, or Safari.
 2. Choose images or a folder, or drop image files on the upload area. The first batch runs with the selected widths and quality.
 3. Drag the divider to compare the two images. Pick a preview width to see the combined size at that width. For a smaller original, the largest suitable output is used without upscaling.

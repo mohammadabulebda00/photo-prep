@@ -7,7 +7,7 @@
   <meta name="site-kind" content="software">
   <meta name="robots" content="noindex">
   <meta name="github-repository" content="https://github.com/mohammadabulebda00/photo-prep">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: blob: data:; font-src 'self' file:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: blob: data:; font-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Photo Prep</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -33,7 +33,10 @@
           <input id="files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
           <input id="folderFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" webkitdirectory multiple hidden>
         </div>
-        <button class="text-button folder" id="folder" type="button" data-t="folder">اختيار مجلد</button>
+        <div class="source-actions">
+          <button class="text-button" id="folder" type="button" data-t="folder">اختيار مجلد</button>
+          <button class="text-button" id="trySample" type="button" hidden data-t="trySample">جرّب صورة الاختبار</button>
+        </div>
         <fieldset id="options">
           <legend data-t="widths">عرض الصور بالبكسل</legend>
           <div class="widths" dir="ltr">

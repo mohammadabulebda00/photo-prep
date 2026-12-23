@@ -48,3 +48,27 @@ const starLabels = {
 for (const [code, [star, dismiss]] of Object.entries(starLabels)) {
   Object.assign(translations[code], { star, dismiss });
 }
+
+const sampleLabels = {
+  ar: ['جرّب صورة الاختبار', 'صورة الاختبار'],
+  en: ['Try sample image', 'Sample image'],
+  fr: ['Essayer l’image exemple', 'Image exemple'],
+  es: ['Probar imagen de muestra', 'Imagen de muestra'],
+  de: ['Beispielbild testen', 'Beispielbild'],
+  pt: ['Testar imagem de exemplo', 'Imagem de exemplo'],
+  it: ['Prova l’immagine di esempio', 'Immagine di esempio'],
+  tr: ['Örnek görseli dene', 'Örnek görsel'],
+  fa: ['تصویر نمونه را امتحان کنید', 'تصویر نمونه'],
+  he: ['נסו תמונה לדוגמה', 'תמונה לדוגמה'],
+  ur: ['نمونہ تصویر آزمائیں', 'نمونہ تصویر'],
+  ru: ['Попробовать пример', 'Пример изображения'],
+  zh: ['试用示例图片', '示例图片'],
+  ja: ['サンプル画像を試す', 'サンプル画像'],
+  ko: ['샘플 이미지 사용해 보기', '샘플 이미지'],
+  hi: ['नमूना चित्र आज़माएँ', 'नमूना चित्र'],
+  id: ['Coba gambar contoh', 'Gambar contoh'],
+  bn: ['নমুনা ছবি ব্যবহার করুন', 'নমুনা ছবি'],
+};
+for (const [code, [trySample, publicSample]] of Object.entries(sampleLabels)) {
+  Object.assign(translations[code], { trySample, publicSample });
+}

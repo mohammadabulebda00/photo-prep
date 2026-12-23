@@ -12,11 +12,13 @@ const urlByBlob = new WeakMap();
 const temporaryUrls = new Set();
 let language = 'ar';
 let inputFiles = [];
+let inputBatch = 'custom';
 let rows = [];
 let selected = 0;
 let targetWidth = 1200;
 let batch = '';
 let busy = false;
+let loadingSample = false;
 let downloading = false;
 let notice = null;
 let starPromptShown = false;
@@ -64,12 +66,14 @@ function setNotice(key, detail = '') {
 }
 
 function setControls() {
-  $('run').disabled = busy || downloading || !inputFiles.length;
-  $('options').disabled = busy || downloading;
-  $('pick').disabled = busy || downloading;
-  $('folder').disabled = busy || downloading;
-  $('demoButton').disabled = busy || downloading;
-  $('download').disabled = busy || downloading || !rows.length;
+  const blocked = busy || downloading || loadingSample;
+  $('run').disabled = blocked || !inputFiles.length;
+  $('options').disabled = blocked;
+  $('pick').disabled = blocked;
+  $('folder').disabled = blocked;
+  $('trySample').disabled = blocked;
+  $('demoButton').disabled = blocked;
+  $('download').disabled = blocked || !rows.length;
 }
 
 function versionFor(row) {
@@ -180,7 +184,7 @@ function showBatch(nextRows, type, width) {
 }
 
 async function run() {
-  if (busy || downloading || !inputFiles.length) return;
+  if (busy || downloading || loadingSample || !inputFiles.length) return;
   const widths = requestedWidths.filter((item) => item.checked).map((item) => Number(item.value));
   if (!widths.length) return setNotice('noWidths');
   const quality = Number($('quality').value);
@@ -203,17 +207,38 @@ async function run() {
     }
   }
   busy = false;
-  if (output.length) showBatch(output, 'custom', widths.at(-1));
+  if (output.length) showBatch(output, inputBatch, widths.at(-1));
   setControls();
   setNotice(errors.length ? 'failed' : 'finished', errors.map(isolate).join(', '));
 }
 
-function choose(files) {
-  if (busy || downloading || !files.length) return;
+function choose(files, type = 'custom') {
+  if (busy || downloading || loadingSample || !files.length) return;
+  inputBatch = type;
   inputFiles = [...files].filter((file) => supported.test(file.name));
   setControls();
   if (inputFiles.length) void run();
   else setNotice('noFiles');
+}
+
+async function trySample() {
+  if (busy || downloading || loadingSample) return;
+  if (!requestedWidths.some((item) => item.checked)) return setNotice('noWidths');
+  loadingSample = true;
+  setControls();
+  setNotice('processing');
+  let file;
+  try {
+    const response = await fetch('samples/stone-path.jpg', { mode: 'same-origin', redirect: 'error' });
+    if (!response.ok) throw new Error('Sample image not available');
+    file = new File([await response.blob()], 'stone-path.jpg', { type: 'image/jpeg' });
+  } catch {
+    setNotice('failed', 'stone-path.jpg');
+  } finally {
+    loadingSample = false;
+    setControls();
+  }
+  if (file) choose([file], 'publicSample');
 }
 
 function manifest() {
@@ -290,6 +315,8 @@ $('language').addEventListener('change', (event) => {
 });
 $('pick').addEventListener('click', () => $('files').click());
 $('folder').addEventListener('click', () => $('folderFiles').click());
+$('trySample').hidden = !['http:', 'https:'].includes(location.protocol);
+$('trySample').addEventListener('click', trySample);
 for (const id of ['files', 'folderFiles']) {
   $(id).addEventListener('change', (event) => {
     choose(event.target.files);

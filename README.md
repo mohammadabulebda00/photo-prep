@@ -2,6 +2,12 @@
 
 Photo Prep prepares a batch of JPEG, PNG, or WebP images for the web. It creates responsive WebP variants, compares each one with its original, and downloads the output as a ZIP with a JSON manifest. Processing runs in the browser on your device.
 
+## Preview
+
+![Photo Prep compares the original stone path image with its 1200 px WebP version](docs/screenshot.webp)
+
+Try the [stone path sample](samples/stone-path.jpg), an AI-generated image made in Canva. In the screenshot, Photo Prep reduced the image from 1.83 MB to 254.08 KB at 1200 px and WebP quality 82%, a reduction of 86.08%. The downloadable sample has its metadata removed, so its original file size is slightly different.
+
 ## Use it
 
 1. Extract the project ZIP and open `index.html` in a recent Chrome, Edge, Firefox, or Safari.

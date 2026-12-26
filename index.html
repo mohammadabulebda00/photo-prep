@@ -47,8 +47,11 @@
           </div>
           <label class="quality" for="quality"><span data-t="quality">جودة WebP</span><output id="qualityValue" for="quality" dir="ltr">82%</output></label>
           <input id="quality" type="range" min="40" max="100" value="82">
+          <label class="option"><span data-t="format">الصيغة</span> <select id="format" dir="ltr"><option value="webp">WebP</option><option value="jpeg">JPEG</option></select></label>
+          <label class="option"><span data-t="maxSize">أقصى حجم للملف (كيلوبايت)</span> <input id="maxSize" type="number" min="5" max="100000" step="10" inputmode="numeric" dir="ltr" placeholder="—"></label>
         </fieldset>
         <button class="primary" id="run" type="button" data-t="run">تجهيز الصور</button>
+        <button class="outline wide" id="cancel" type="button" hidden data-t="cancel">إلغاء</button>
         <p class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span data-t="local">تُعالَج الصور على جهازك.</span></p>
       </aside>
       <section class="results" aria-labelledby="resultTitle">
@@ -64,14 +67,15 @@
           </dl>
           <div class="viewer-head"><bdi id="filename"></bdi><label class="variant"><span data-t="version">عرض النسخة</span> <select id="variant" dir="ltr"></select></label></div>
           <div class="viewer" id="viewer" dir="ltr" data-visual>
-            <span class="photo-label original" data-t="before">الأصل</span><span class="photo-label optimized">WebP</span>
+            <span class="photo-label original" data-t="before">الأصل</span><span class="photo-label optimized" id="formatLabel">WebP</span>
             <span class="divider" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4"/></svg></span></span>
             <input id="split" type="range" min="0" max="100" value="50">
           </div>
           <div class="size-line"><span id="fileBefore"></span><span id="fileAfter"></span></div>
+          <button class="text-button" id="copyHtml" type="button" data-t="copyHtml">نسخ كود HTML</button>
           <nav id="thumbs" class="thumbs"></nav>
           <details><summary data-t="details">أحجام كل صورة</summary>
-            <div class="table-scroll"><table><thead><tr><th scope="col" data-t="file">الملف</th><th scope="col" data-t="before">الأصل</th><th scope="col">WebP</th><th scope="col" data-t="reduction">الفرق في الحجم</th></tr></thead><tbody id="rows"></tbody></table></div>
+            <div class="table-scroll"><table><thead><tr><th scope="col" data-t="file">الملف</th><th scope="col" data-t="before">الأصل</th><th scope="col" id="formatHead">WebP</th><th scope="col" data-t="reduction">الفرق في الحجم</th></tr></thead><tbody id="rows"></tbody></table></div>
           </details>
         </div>
       </section>

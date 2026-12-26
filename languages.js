@@ -72,3 +72,27 @@ const sampleLabels = {
 for (const [code, [trySample, publicSample]] of Object.entries(sampleLabels)) {
   Object.assign(translations[code], { trySample, publicSample });
 }
+
+const toolLabels = {
+  ar: ['إلغاء', 'الصيغة', 'أقصى حجم للملف (كيلوبايت)', 'نسخ كود HTML', 'تم النسخ'],
+  en: ['Cancel', 'Format', 'Max file size (KB)', 'Copy HTML', 'Copied'],
+  fr: ['Annuler', 'Format', 'Taille max. par fichier (Ko)', 'Copier le HTML', 'Copié'],
+  es: ['Cancelar', 'Formato', 'Tamaño máximo por archivo (KB)', 'Copiar HTML', 'Copiado'],
+  de: ['Abbrechen', 'Format', 'Max. Dateigröße (KB)', 'HTML kopieren', 'Kopiert'],
+  pt: ['Cancelar', 'Formato', 'Tamanho máximo por arquivo (KB)', 'Copiar HTML', 'Copiado'],
+  it: ['Annulla', 'Formato', 'Dimensione massima del file (KB)', 'Copia HTML', 'Copiato'],
+  tr: ['İptal', 'Biçim', 'En büyük dosya boyutu (KB)', 'HTML’yi kopyala', 'Kopyalandı'],
+  fa: ['لغو', 'قالب', 'حداکثر حجم فایل (کیلوبایت)', 'کپی کد HTML', 'کپی شد'],
+  he: ['ביטול', 'פורמט', 'גודל קובץ מרבי (KB)', 'העתקת HTML', 'הועתק'],
+  ur: ['منسوخ کریں', 'فارمیٹ', 'فائل کا زیادہ سے زیادہ سائز (KB)', 'HTML کاپی کریں', 'کاپی ہو گیا'],
+  ru: ['Отмена', 'Формат', 'Макс. размер файла (КБ)', 'Копировать HTML', 'Скопировано'],
+  zh: ['取消', '格式', '单个文件大小上限（KB）', '复制 HTML', '已复制'],
+  ja: ['キャンセル', '形式', '最大ファイルサイズ（KB）', 'HTML をコピー', 'コピーしました'],
+  ko: ['취소', '형식', '최대 파일 크기(KB)', 'HTML 복사', '복사됨'],
+  hi: ['रद्द करें', 'फ़ॉर्मैट', 'फ़ाइल का अधिकतम आकार (KB)', 'HTML कॉपी करें', 'कॉपी हो गया'],
+  id: ['Batal', 'Format', 'Ukuran berkas maksimum (KB)', 'Salin HTML', 'Disalin'],
+  bn: ['বাতিল', 'ফরম্যাট', 'ফাইলের সর্বোচ্চ আকার (KB)', 'HTML কপি করুন', 'কপি হয়েছে'],
+};
+for (const [code, [cancel, format, maxSize, copyHtml, copied]] of Object.entries(toolLabels)) {
+  Object.assign(translations[code], { cancel, format, maxSize, copyHtml, copied });
+}

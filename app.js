@@ -22,6 +22,9 @@ let loadingSample = false;
 let downloading = false;
 let notice = null;
 let starPromptShown = false;
+let cancelled = false;
+let outputFormat = 'webp'; // the format of the batch on screen
+const formats = { webp: { name: 'WebP', type: 'image/webp', extension: 'webp' }, jpeg: { name: 'JPEG', type: 'image/jpeg', extension: 'jpg' } };
 
 const t = (key) => translations[language][key] ?? translations.en[key];
 const number = (value) => new Intl.NumberFormat(language, { numberingSystem: 'latn', maximumFractionDigits: 2 }).format(value);
@@ -52,7 +55,6 @@ function changeLanguage(code) {
   document.documentElement.dir = ['ar', 'fa', 'he', 'ur'].includes(language) ? 'rtl' : 'ltr';
   $('language').value = language;
   $('language').setAttribute('aria-label', t('language'));
-  $('split').setAttribute('aria-label', t('split'));
   $('thumbs').setAttribute('aria-label', t('images'));
   document.querySelectorAll('[data-t]').forEach((element) => {
     element.textContent = t(element.dataset.t);
@@ -74,6 +76,17 @@ function setControls() {
   $('trySample').disabled = blocked;
   $('demoButton').disabled = blocked;
   $('download').disabled = blocked || !rows.length;
+  $('cancel').hidden = !busy;
+}
+
+// The translations name WebP; show the chosen format in its place.
+function showFormatNames() {
+  const chosen = formats[$('format').value].name;
+  document.querySelector('[data-t="quality"]').textContent = t('quality').replace('WebP', chosen);
+  const shown = formats[outputFormat].name;
+  $('formatLabel').textContent = shown;
+  $('formatHead').textContent = shown;
+  $('split').setAttribute('aria-label', t('split').replace('WebP', shown));
 }
 
 function versionFor(row) {
@@ -82,6 +95,7 @@ function versionFor(row) {
 
 function render() {
   setControls();
+  showFormatNames();
   if (notice) setNotice(notice.key, notice.detail);
   $('batchName').textContent = batch ? `${t(batch)} · ${number(rows.length)}` : '';
   $('report').hidden = !rows.length;
@@ -146,7 +160,35 @@ function showImage() {
   [...$('thumbs').children].forEach((button, index) => button.setAttribute('aria-pressed', index === selected));
 }
 
-async function prepareImage(file, widths, quality, stem) {
+function encode(canvas, type, quality) {
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => {
+    if (blob && blob.type === type) resolve(blob);
+    else reject(new Error(`${type} encoding unavailable`));
+  }, type, quality / 100));
+}
+
+// The best quality, up to the chosen one, that fits the size limit. The smallest try wins when none fits.
+async function encodeWithin(canvas, type, quality, limit) {
+  let best = await encode(canvas, type, quality);
+  if (!limit || best.size <= limit) return best;
+  let low = 20;
+  let high = quality - 1;
+  let smallest = best;
+  best = null;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const blob = await encode(canvas, type, middle);
+    if (blob.size < smallest.size) smallest = blob;
+    if (blob.size <= limit) {
+      best = blob;
+      low = middle + 1;
+    } else high = middle - 1;
+  }
+  return best ?? smallest;
+}
+
+async function prepareImage(file, widths, { quality, format, limit }, stem) {
+  const { type, extension } = formats[format];
   const source = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     if (source.width * source.height > 64e6) throw new Error('Image exceeds 64 megapixels');
@@ -159,10 +201,13 @@ async function prepareImage(file, widths, quality, stem) {
       canvas.width = width;
       canvas.height = height;
       context.imageSmoothingQuality = 'high';
+      if (format === 'jpeg') { // JPEG has no transparency; white instead of black
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, width, height);
+      }
       context.drawImage(source, 0, 0, width, height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality / 100));
-      if (!blob || blob.type !== 'image/webp') throw new Error('WebP encoding unavailable');
-      versions.push({ blob, name: `${stem}-${width}.webp`, bytes: blob.size, width, height });
+      const blob = await encodeWithin(canvas, type, quality, limit);
+      versions.push({ blob, name: `${stem}-${width}.${extension}`, bytes: blob.size, width, height });
     }
     return { file, name: file.name, bytes: file.size, width: source.width, height: source.height, versions };
   } finally {
@@ -187,27 +232,49 @@ async function run() {
   if (busy || downloading || loadingSample || !inputFiles.length) return;
   const widths = requestedWidths.filter((item) => item.checked).map((item) => Number(item.value));
   if (!widths.length) return setNotice('noWidths');
-  const quality = Number($('quality').value);
-  const output = [];
+  const options = {
+    quality: Number($('quality').value),
+    format: $('format').value,
+    limit: Math.max(0, Number($('maxSize').value) || 0) * 1000,
+  };
   const errors = [];
   const names = new Set();
-  busy = true;
-  setControls();
-  for (const [index, file] of inputFiles.entries()) {
-    setNotice('processing', `${index + 1} / ${inputFiles.length}`);
+  const jobs = inputFiles.map((file) => {
     let stem = file.name.replace(/\.[^.]+$/, '').normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').trim().replace(/[. ]+$/, '').slice(0, 90) || 'image';
     const base = stem;
     let counter = 1;
     while (names.has(stem.toLowerCase())) stem = `${base}-${++counter}`;
     names.add(stem.toLowerCase());
-    try {
-      output.push(await prepareImage(file, widths, quality, stem));
-    } catch {
-      errors.push(file.name);
+    return { file, stem };
+  });
+  busy = true;
+  cancelled = false;
+  setControls();
+  const results = new Array(jobs.length);
+  let next = 0;
+  let done = 0;
+  setNotice('processing', `0 / ${jobs.length}`);
+  const worker = async () => {
+    while (next < jobs.length && !cancelled) {
+      const index = next++;
+      const { file, stem } = jobs[index];
+      try {
+        results[index] = await prepareImage(file, widths, options, stem);
+      } catch {
+        errors.push(file.name);
+      }
+      setNotice('processing', `${++done} / ${jobs.length}`);
     }
-  }
+  };
+  // Half the cores, three at most: large photos need a lot of memory while they are being resized.
+  const lanes = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) >> 1));
+  await Promise.all(Array.from({ length: lanes }, worker));
+  const output = results.filter(Boolean);
   busy = false;
-  if (output.length) showBatch(output, inputBatch, widths.at(-1));
+  if (output.length) {
+    outputFormat = options.format;
+    showBatch(output, inputBatch, widths.at(-1));
+  }
   setControls();
   setNotice(errors.length ? 'failed' : 'finished', errors.map(isolate).join(', '));
 }
@@ -244,9 +311,70 @@ async function trySample() {
 function manifest() {
   return rows.map((row) => ({
     original: { name: row.name, bytes: row.bytes, width: row.width, height: row.height },
-    webp: row.versions.map(({ name, bytes, width, height }) => ({ name, bytes, width, height })),
+    [outputFormat]: row.versions.map(({ name, bytes, width, height }) => ({ name, bytes, width, height })),
     srcset: row.versions.map(({ name, width }) => `${encodeURIComponent(name)} ${width}w`).join(', '),
   }));
+}
+
+function htmlSnippet(row) {
+  const largest = row.versions.reduce((a, b) => (b.width > a.width ? b : a));
+  const srcset = row.versions.map(({ name, width }) => `${encodeURIComponent(name)} ${width}w`).join(', ');
+  return `<img src="${encodeURIComponent(largest.name)}" srcset="${srcset}" sizes="(max-width: ${largest.width}px) 100vw, ${largest.width}px" width="${largest.width}" height="${largest.height}" loading="lazy" alt="">`;
+}
+
+async function copyHtml() {
+  if (!rows.length) return;
+  try {
+    await navigator.clipboard.writeText(htmlSnippet(rows[selected]));
+    setNotice('copied');
+  } catch {
+    setNotice('failed', 'HTML');
+  }
+}
+
+// Files dropped on the page, including everything inside dropped folders.
+async function droppedFiles(transfer) {
+  const entries = [...transfer.items].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+  const plain = [...transfer.files];
+  if (!entries.some((entry) => entry.isDirectory)) return plain;
+  const files = [];
+  const walk = async (entry) => {
+    if (entry.isFile) {
+      files.push(await new Promise((resolve, reject) => entry.file(resolve, reject)));
+      return;
+    }
+    const reader = entry.createReader();
+    let batchEntries;
+    do { // a folder is listed in chunks of 100
+      batchEntries = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      for (const child of batchEntries) await walk(child);
+    } while (batchEntries.length);
+  };
+  for (const entry of entries) await walk(entry);
+  return files;
+}
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('photo-prep-settings'));
+    if (!saved) return;
+    requestedWidths.forEach((item) => { item.checked = saved.widths.includes(Number(item.value)); });
+    $('quality').value = saved.quality;
+    $('qualityValue').textContent = `${$('quality').value}%`;
+    $('format').value = formats[saved.format] ? saved.format : 'webp';
+    $('maxSize').value = saved.maxSize || '';
+  } catch {}
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem('photo-prep-settings', JSON.stringify({
+      widths: requestedWidths.filter((item) => item.checked).map((item) => Number(item.value)),
+      quality: Number($('quality').value),
+      format: $('format').value,
+      maxSize: Number($('maxSize').value) || 0,
+    }));
+  } catch {}
 }
 
 function showStarPrompt() {
@@ -299,11 +427,13 @@ async function download() {
 
 function showDemo() {
   if (!window.photoPrepDemo || busy || downloading) return;
+  outputFormat = 'webp';
   showBatch(window.photoPrepDemo, 'sample', 1200);
   setNotice(null);
 }
 
 $('language').replaceChildren(...Object.entries(translations).map(([code, { label }]) => new Option(label, code)));
+loadSettings();
 let preferred;
 try { preferred = localStorage.getItem('photo-prep-language'); } catch {}
 const browserLanguage = navigator.languages?.map((tag) => tag.split('-')[0]).find((code) => translations[code]);
@@ -327,9 +457,21 @@ for (const eventName of ['dragenter', 'dragover', 'dragleave', 'drop']) {
   $('drop').addEventListener(eventName, (event) => {
     event.preventDefault();
     $('drop').classList.toggle('active', eventName === 'dragenter' || eventName === 'dragover');
-    if (eventName === 'drop') choose(event.dataTransfer.files);
+    if (eventName === 'drop') {
+      droppedFiles(event.dataTransfer).then((files) => choose(files), () => setNotice('noFiles'));
+    }
   });
 }
+// A file dropped beside the drop area must not navigate the page away from the finished batch.
+for (const eventName of ['dragover', 'drop']) {
+  window.addEventListener(eventName, (event) => event.preventDefault());
+}
+document.addEventListener('paste', (event) => {
+  if (event.clipboardData.files.length) choose(event.clipboardData.files);
+});
+$('options').addEventListener('change', () => { saveSettings(); showFormatNames(); });
+$('cancel').addEventListener('click', () => { cancelled = true; });
+$('copyHtml').addEventListener('click', copyHtml);
 $('quality').addEventListener('input', () => { $('qualityValue').textContent = `${$('quality').value}%`; });
 $('run').addEventListener('click', run);
 $('download').addEventListener('click', download);

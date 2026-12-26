@@ -50,6 +50,10 @@ legend{padding:0;margin-block-end:9px;font-weight:600}
 .primary:hover:not(:disabled){background:#dce778}
 .outline{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #9da094;background:transparent;color:inherit}
 .outline:hover:not(:disabled){background:#eff0e5}
+.option{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block-start:10px;font-size:14px}
+.option select,.option input{border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:var(--white)}
+.option input{width:92px}
+.wide{width:100%;margin-block-start:8px}
 .local{display:flex;gap:6px;align-items:center;margin-block-start:11px}
 .local svg{width:15px;height:15px}
 .results{padding:19px}

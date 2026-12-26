@@ -1,0 +1,26 @@
+name: Release
+
+# Packs the tool as a ZIP that runs offline (open index.html), with a checksum.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check scripts
+        run: for f in app.js languages.js zip.js; do node --check "$f"; done
+      - name: Pack
+        run: |
+          mkdir dist
+          zip -r "dist/photo-prep-$GITHUB_REF_NAME.zip" index.html style.css app.js languages.js zip.js icon.svg fonts samples LICENSE README.md
+          cd dist && sha256sum *.zip > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

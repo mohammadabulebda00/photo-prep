@@ -51,3 +51,11 @@ For bug reports and changes, see [CONTRIBUTING.md](CONTRIBUTING.md). See [SECURI
 Any static host can serve these files. To enable the optional GitHub star suggestion, set the `github-repository` meta tag in `index.html` to the actual repository URL on `github.com`. The suggestion appears once per browser storage after a successfully prepared download and can be dismissed. Leave the value blank to hide it.
 
 Project code is under the [MIT license](LICENSE). The bundled font files use the [SIL Open Font License](fonts/OFL.txt).
+
+### Offline AVIF and presets
+
+AVIF export uses a bundled single-thread WebAssembly encoder from @jsquash/avif (Apache 2.0).
+Run `npm ci` and `npm run build` to rebuild avif-worker.js. No install is needed for offline use.
+Presets choose widths, quality and target size. The memory estimate covers concurrent source
+pixels only. Unknown dimensions use a conservative 64 MP estimate and a single processing slot.
+Cancelled runs label partial results. A new run clears the previous download.

@@ -96,3 +96,9 @@ const toolLabels = {
 for (const [code, [cancel, format, maxSize, copyHtml, copied]] of Object.entries(toolLabels)) {
   Object.assign(translations[code], { cancel, format, maxSize, copyHtml, copied });
 }
+
+Object.assign(translations.ar, { preset: 'إعداد جاهز', customPreset: 'مخصص', webPreset: 'موقع ويب',
+  socialPreset: 'تواصل اجتماعي', emailPreset: 'بريد إلكتروني', cancelled: 'أُلغيت المعالجة',
+  memory: 'ذاكرة الصور المقدّرة' });
+Object.assign(translations.en, { preset: 'Preset', customPreset: 'Custom', webPreset: 'Website',
+  socialPreset: 'Social media', emailPreset: 'Email', cancelled: 'Cancelled', memory: 'Estimated image memory' });

@@ -7,7 +7,7 @@
   <meta name="site-kind" content="software">
   <meta name="robots" content="noindex">
   <meta name="github-repository" content="https://github.com/mohammadabulebda00/photo-prep">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: blob: data:; font-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' file:; img-src 'self' file: blob: data:; font-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Photo Prep</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -29,9 +29,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m3 17 5-4 3 3 4-5 6 6"/></svg>
           <button id="pick" type="button" data-t="pick">اختيار صور</button>
           <span data-t="drop">أو اسحبها إلى هنا</span>
-          <small dir="ltr">JPG / PNG / WebP</small>
-          <input id="files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
-          <input id="folderFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" webkitdirectory multiple hidden>
+          <small dir="ltr">JPG / PNG / WebP / AVIF</small>
+          <input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif,.jpg,.jpeg,.png,.webp" multiple hidden>
+          <input id="folderFiles" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.avif,.jpg,.jpeg,.png,.webp" webkitdirectory multiple hidden>
         </div>
         <div class="source-actions">
           <button class="text-button" id="folder" type="button" data-t="folder">اختيار مجلد</button>
@@ -45,10 +45,18 @@
             <label><input type="checkbox" name="width" value="1200" checked><span>1200</span></label>
             <label><input type="checkbox" name="width" value="1600"><span>1600</span></label>
           </div>
+          <label class="option"><span data-t="preset">إعداد جاهز</span>
+            <select id="preset"><option value="custom" data-t="customPreset">مخصص</option>
+              <option value="web" data-t="webPreset">موقع ويب</option>
+              <option value="email" data-t="emailPreset">بريد إلكتروني</option>
+              <option value="social" data-t="socialPreset">تواصل اجتماعي</option>
+            </select>
+          </label>
           <label class="quality" for="quality"><span data-t="quality">جودة WebP</span><output id="qualityValue" for="quality" dir="ltr">82%</output></label>
           <input id="quality" type="range" min="40" max="100" value="82">
-          <label class="option"><span data-t="format">الصيغة</span> <select id="format" dir="ltr"><option value="webp">WebP</option><option value="jpeg">JPEG</option></select></label>
+          <label class="option"><span data-t="format">الصيغة</span> <select id="format" dir="ltr"><option value="webp">WebP</option><option value="jpeg">JPEG</option><option value="avif">AVIF</option></select></label>
           <label class="option"><span data-t="maxSize">أقصى حجم للملف (كيلوبايت)</span> <input id="maxSize" type="number" min="5" max="100000" step="10" inputmode="numeric" dir="ltr" placeholder="—"></label>
+          <small id="memory" aria-live="polite"></small>
         </fieldset>
         <button class="primary" id="run" type="button" data-t="run">تجهيز الصور</button>
         <button class="outline wide" id="cancel" type="button" hidden data-t="cancel">إلغاء</button>

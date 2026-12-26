@@ -1,0 +1,9 @@
+{
+  "name": "photo-prep",
+  "private": true,
+  "scripts": {"build": "node build-avif.mjs"},
+  "dependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const supported = /\.(jpe?g|png|webp)$/i;
+const supported = /\.(jpe?g|png|webp|avif)$/i;
 const requestedWidths = [...document.querySelectorAll('[name=width]')];
 const comparisonImages = ['beforeImage', 'afterImage'].map((id) => {
   const image = document.createElement('img');
@@ -24,7 +24,7 @@ let notice = null;
 let starPromptShown = false;
 let cancelled = false;
 let outputFormat = 'webp'; // the format of the batch on screen
-const formats = { webp: { name: 'WebP', type: 'image/webp', extension: 'webp' }, jpeg: { name: 'JPEG', type: 'image/jpeg', extension: 'jpg' } };
+const formats = { avif: { name: 'AVIF', type: 'image/avif', extension: 'avif' }, webp: { name: 'WebP', type: 'image/webp', extension: 'webp' }, jpeg: { name: 'JPEG', type: 'image/jpeg', extension: 'jpg' } };
 
 const t = (key) => translations[language][key] ?? translations.en[key];
 const number = (value) => new Intl.NumberFormat(language, { numberingSystem: 'latn', maximumFractionDigits: 2 }).format(value);
@@ -160,7 +160,45 @@ function showImage() {
   [...$('thumbs').children].forEach((button, index) => button.setAttribute('aria-pressed', index === selected));
 }
 
+let encoder;
+let rejectEncoding;
+let loadEncoder;
+
+async function avif(canvas, quality) {
+  if (!loadEncoder) {
+    loadEncoder = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.onload = resolve;
+      script.onerror = reject;
+      script.src = 'avif-worker.js';
+      document.head.append(script);
+    });
+  }
+  await loadEncoder;
+  if (cancelled) throw new Error('Cancelled');
+  if (!encoder) {
+    const url = URL.createObjectURL(new Blob([window.avifWorkerSource], { type: 'text/javascript' }));
+    try { encoder = new Worker(url); } finally { URL.revokeObjectURL(url); }
+  }
+  const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => {
+    rejectEncoding = reject;
+    encoder.onmessage = ({ data }) => data ? resolve(new Blob([data], { type: 'image/avif' })) : reject(new Error('AVIF'));
+    encoder.onerror = reject;
+    encoder.postMessage({ pixels, quality }, [pixels.data.buffer]);
+  });
+}
+
+function closeEncoder() {
+  encoder?.terminate();
+  encoder = null;
+  rejectEncoding?.(new Error('Stopped'));
+  rejectEncoding = null;
+}
+
 function encode(canvas, type, quality) {
+  if (cancelled) throw new Error('Cancelled');
+  if (type === 'image/avif') return avif(canvas, quality);
   return new Promise((resolve, reject) => canvas.toBlob((blob) => {
     if (blob && blob.type === type) resolve(blob);
     else reject(new Error(`${type} encoding unavailable`));
@@ -187,6 +225,23 @@ async function encodeWithin(canvas, type, quality, limit) {
   return best ?? smallest;
 }
 
+// Inspect common headers before allocating decoded pixels. Unknown formats run alone.
+async function pixelsIn(file) {
+  const view = new DataView(await file.slice(0, 65536).arrayBuffer());
+  if (view.byteLength < 30) return 0;
+  if (view.getUint32(0) === 0x89504e47) return view.getUint32(16) * view.getUint32(20);
+  if (view.getUint16(0) === 0xffd8) {
+    for (let p = 2; p + 9 < view.byteLength && view.getUint8(p) === 255;) {
+      const marker = view.getUint8(p + 1);
+      if ([192, 193, 194, 195].includes(marker)) return view.getUint16(p + 5) * view.getUint16(p + 7);
+      const length = view.getUint16(p + 2);
+      if (length < 2 || marker === 218) break;
+      p += length + 2;
+    }
+  }
+  return 0;
+}
+
 async function prepareImage(file, widths, { quality, format, limit }, stem) {
   const { type, extension } = formats[format];
   const source = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -197,6 +252,7 @@ async function prepareImage(file, widths, { quality, format, limit }, stem) {
     const versions = [];
     const effectiveWidths = [...new Set(widths.map((width) => Math.min(source.width, width)))];
     for (const width of effectiveWidths) {
+      if (cancelled) throw new Error('Cancelled');
       const height = Math.max(1, Math.round(source.height * width / source.width));
       canvas.width = width;
       canvas.height = height;
@@ -249,26 +305,41 @@ async function run() {
   });
   busy = true;
   cancelled = false;
+  showBatch([], '', 0);
+  $('thumbs').replaceChildren();
+  $('rows').replaceChildren();
+  comparisonImages.forEach((img) => img.removeAttribute('src'));
   setControls();
   const results = new Array(jobs.length);
   let next = 0;
   let done = 0;
   setNotice('processing', `0 / ${jobs.length}`);
+  let largest = 1;
+  for (const job of jobs) {
+    if (cancelled) break;
+    try { job.pixels = await pixelsIn(job.file); } catch { job.pixels = 0; }
+    largest = Math.max(largest, job.pixels || 64e6);
+  }
   const worker = async () => {
     while (next < jobs.length && !cancelled) {
       const index = next++;
       const { file, stem } = jobs[index];
       try {
+        if (jobs[index].pixels > 64e6) throw new Error('Too large');
         results[index] = await prepareImage(file, widths, options, stem);
       } catch {
-        errors.push(file.name);
+        if (!cancelled) errors.push(file.name);
       }
       setNotice('processing', `${++done} / ${jobs.length}`);
     }
   };
-  // Half the cores, three at most: large photos need a lot of memory while they are being resized.
-  const lanes = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) >> 1));
+  const budget = navigator.deviceMemory <= 4 ? 12e6 : 24e6;
+  const lanes = options.format === 'avif' ? 1 :
+    Math.max(1, Math.min(3, jobs.length, (navigator.hardwareConcurrency || 2) >> 1, Math.floor(budget / largest)));
+  $('memory').textContent = largest <= 64e6 ? t('memory') + ' · ' + size(largest * lanes * 4) : '';
   await Promise.all(Array.from({ length: lanes }, worker));
+  closeEncoder();
+  $('memory').textContent = '';
   const output = results.filter(Boolean);
   busy = false;
   if (output.length) {
@@ -276,7 +347,8 @@ async function run() {
     showBatch(output, inputBatch, widths.at(-1));
   }
   setControls();
-  setNotice(errors.length ? 'failed' : 'finished', errors.map(isolate).join(', '));
+  if (cancelled) setNotice('cancelled', isolate(output.length + ' / ' + jobs.length));
+  else setNotice(errors.length ? 'failed' : 'finished', errors.map(isolate).join(', '));
 }
 
 function choose(files, type = 'custom') {
@@ -469,8 +541,23 @@ for (const eventName of ['dragover', 'drop']) {
 document.addEventListener('paste', (event) => {
   if (event.clipboardData.files.length) choose(event.clipboardData.files);
 });
-$('options').addEventListener('change', () => { saveSettings(); showFormatNames(); });
-$('cancel').addEventListener('click', () => { cancelled = true; });
+$('options').addEventListener('change', (event) => {
+  if (event.target === $('preset')) {
+    const presets = { web: [[480, 800, 1200], 'webp', 82, 250], email: [[800], 'jpeg', 75, 150],
+      social: [[1200], 'jpeg', 88, 0] };
+    const preset = presets[event.target.value];
+    if (!preset) return;
+    const [widths, format, quality, limit] = preset;
+    requestedWidths.forEach((box) => { box.checked = widths.includes(Number(box.value)); });
+    $('format').value = format;
+    $('quality').value = quality;
+    $('qualityValue').textContent = quality + '%';
+    $('maxSize').value = limit || '';
+  } else $('preset').value = 'custom';
+  saveSettings();
+  showFormatNames();
+});
+$('cancel').addEventListener('click', () => { cancelled = true; closeEncoder(); });
 $('copyHtml').addEventListener('click', copyHtml);
 $('quality').addEventListener('input', () => { $('qualityValue').textContent = `${$('quality').value}%`; });
 $('run').addEventListener('click', run);

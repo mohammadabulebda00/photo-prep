@@ -4,9 +4,9 @@ Photo Prep prepares a batch of JPEG, PNG, or WebP images for the web. It creates
 
 ## Preview
 
-![Photo Prep turns the 1.82 MB stone path sample into a 254 KB WebP, then the divider is dragged to compare both and the ZIP is downloaded](docs/photo-prep.gif)
+![With a 200 KB size limit, Photo Prep turns the 1.82 MB stone path sample into a 197 KB WebP; the divider is dragged to compare both, the HTML is copied and the ZIP is downloaded](docs/photo-prep.gif)
 
-Try the [stone path sample](samples/stone-path.jpg), an AI-generated image made in Canva. In the screenshot, Photo Prep reduced the image from 1.83 MB to 254.08 KB at 1200 px and WebP quality 82%, a reduction of 86.08%. The downloadable sample has its metadata removed, so its original file size is slightly different.
+Try the [stone path sample](samples/stone-path.jpg), an AI-generated image made in Canva. At 1200 px and WebP quality 82%, Photo Prep reduces it from 1.82 MB to 254.08 KB, a reduction of 86.05%.
 
 ## Use it
 
